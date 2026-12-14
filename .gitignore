@@ -1,0 +1,9 @@
+node_modules/
+dist/
+ios/
+android/
+*.zip
+.env*
+*.xlsx
+*.pdf
+KasStay-*.json

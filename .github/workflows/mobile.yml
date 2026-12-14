@@ -1,0 +1,45 @@
+name: KasStay Mobile
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm }
+      - run: npm ci && npm test && npm run build
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "21" }
+      - run: |
+          npx cap add android
+          for f in android/app/src/main/res/mipmap-*/ic_launcher*.png; do cp public/icon.png "$f"; done
+          cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          {
+            name: Android-debug,
+            path: android/app/build/outputs/apk/debug/app-debug.apk,
+            if-no-files-found: error,
+          }
+  ios:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm }
+      - run: npm ci && npm test && npm run build
+      - run: |
+          npx cap add ios --packagemanager SPM
+          cp launcher.png ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath output CODE_SIGNING_ALLOWED=NO build
+          mkdir Payload && cp -R output/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qr KasStay-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          {
+            name: iOS-unsigned,
+            path: KasStay-unsigned.ipa,
+            if-no-files-found: error,
+          }

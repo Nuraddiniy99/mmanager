@@ -1,0 +1,24 @@
+# KasStay by MASIKI
+
+## Coba tanpa instal dependensi
+Ekstrak ZIP. Di Windows dengan Node.js 22.22 atau 24, klik dua kali COBA.cmd. Biarkan terminal terbuka. Alternatif: `node coba.mjs`, lalu buka http://127.0.0.1:4188/ . Jangan buka dist/index.html lewat file://. Versi ini melayani hasil build lokal, bukan folder sumber. Gunakan browser/profil khusus untuk percobaan.
+
+## Pemakaian
+- Mulai dari nol. Untuk saldo sebelum bulan pertama, masukkan sebagai pemasukan bertanggal akhir bulan sebelumnya dengan kategori Saldo awal. Jangan centang pemasukan tamu. Saldo bersih otomatis dibawa ke bulan berikutnya. Jangan memasukkan ulang saldo bawaan.
+- Pilih mata uang pada kartu untuk melihat rincian. Geser kartu di HP. Sentuh batang grafik untuk nilai tiap kelompok hari. Daftar terbaru mencakup semua mata uang. Tekan catatan untuk mengedit atau menghapus.
+- Pilih Masuk, Keluar atau Tukar. Nominal tanpa pemisah ribuan. IDR bilangan bulat, USD dan EGP maksimal dua desimal. Tukar mencatat dua sisi berdasarkan jumlah aktual, tanpa kurs internet. Debit berarti masuk, credit berarti keluar. Total arus termasuk tukar, bukan laba usaha.
+- Centang Pemasukan tamu USD untuk mengalokasikan upah. Tarif awal 40%, dapat diubah per transaksi, dibulatkan per transaksi ke sen terdekat. Saldo bersih = saldo awal bersih + debit - kredit - alokasi upah. Jangan catat lagi pembayaran upah yang telah dipotong. Kategori Tamu saja tidak memicu potongan. Laporan per bulan berdasarkan tanggal. Excel memuat hasil dan rumus ringkasan; edit transaksi di aplikasi lalu ekspor ulang.
+- Gunakan panah dropdown atau ketik. Untuk pilihan permanen, masuk Pengaturan. Logo lokal mengubah tampilan aplikasi, favicon dan PDF. Untuk ikon peluncur, ganti launcher.png (1024), public/icon.png (512) dan public/small.png (192), nama di manifest serta capacitor.config.json sebelum build ulang.
+
+## Privasi, migrasi dan GitHub Pages
+SPA React + Vite bersifat lokal, tanpa backend, akun, sinkronisasi atau enkripsi. localStorage terbatas dan terikat alamat, browser serta perangkat. Data bisa hilang jika penyimpanan dibersihkan. Jangan gunakan mode privat untuk pencatatan nyata. Simpan cadangan JSON secara rutin di tempat aman. Pulihkan mengganti semua data, bukan menggabungkan. Jangan bagikan cadangan atau unggah laporan ke repo. Gunakan origin khusus yang dipercaya, jangan campur dengan situs lain yang tidak Anda kendalikan.
+
+ZIP, dist lokal dan KasStay-Privat.json memuat nama dari foto. Jangan unggah ketiganya ke publik. File privat adalah preset nol transaksi, bukan salinan foto. Git mengabaikannya, dist dan folder platform. Untuk GitHub pakai Git dari folder proyek, bukan unggah ZIP. Tinjau `git status` sebelum commit. Push sumber termasuk .github/workflows dan package-lock.json ke main, pilih Settings > Pages > Source > GitHub Actions lalu jalankan KasStay Pages. Workflow membangun versi generik tanpa nama pribadi. Pada instalasi kosong, pilih Pengaturan > Pulihkan dan pilih KasStay-Privat.json untuk memuat pilihan asli, atau cadangan dari aplikasi lokal jika sudah mengisi data. Setelah kunjungan online pertama selesai, coba offline. Untuk memakai versi baru setelah deploy, tutup semua tab aplikasi dan buka kembali.
+
+## Pengembang
+`npm ci`, `npm run dev`, `npm test`, `npm run build`, `npm run preview`. Dengan server preview port 4173 dan Chrome terpasang, jalankan `node smoke.mjs` lalu `node check.mjs` pada terminal kedua. Tes memakai profil sementara, bukan data Anda. Proyek dari Git tidak menyertakan dist sampai build. Excel dan PDF dimuat terpisah. Build dapat memberi peringatan ukuran ExcelJS dan direktif React dari Lucide.
+
+## Native
+- Actions > KasStay Mobile > Run workflow. Artefak yang ditargetkan: APK debug Android untuk uji dan IPA unsigned untuk proses signing, bukan IPA siap dipasang. Cadangkan data sebelum ganti build debug karena kunci bisa berbeda antar-runner. Bukan build Play Store.
+- iPhone terdaftar: pilih bundle ID unik di capacitor.config.json sebelum generate. Buat profil Ad Hoc yang memuat perangkat dan sertifikat Apple Distribution yang sesuai. Buat environment apple-signing dengan proteksi branch dan approval. Isi secrets IOS_CERT_P12_BASE64 (P12 lengkap dengan private key dalam base64), IOS_CERT_PASSWORD, IOS_PROFILE_BASE64 (mobileprovision base64). Jangan commit kredensial. Jalankan KasStay iPhone Ad Hoc hanya pada kode tepercaya. Unduh IPA hasil signing untuk distribusi internal melalui Apple Configurator. Alternatif di Mac: build, `npx cap add ios`, `npx cap open ios`, pilih Team dan perangkat di Xcode lalu Run.
+- Untuk Android lokal: build lalu `npx cap add android` dan `npx cap open android`. Jika platform sudah ada gunakan `npx cap sync` setelah build ulang, bukan add. Berkas laporan native lewat lembar berbagi. Uji di perangkat sebelum produksi. Workflow adalah konfigurasi, tidak menyertakan sertifikat, APK atau IPA jadi.

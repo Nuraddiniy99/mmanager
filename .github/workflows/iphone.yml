@@ -1,0 +1,57 @@
+name: KasStay iPhone Ad Hoc
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  signed:
+    runs-on: macos-26
+    environment: apple-signing
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm }
+      - run: npm ci && npm test && npm run build
+      - run: |
+          npx cap add ios --packagemanager SPM
+          cp launcher.png ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+      - name: Pasang sertifikat dan profil ad hoc
+        env:
+          CERT: ${{ secrets.IOS_CERT_P12_BASE64 }}
+          PASS: ${{ secrets.IOS_CERT_PASSWORD }}
+          PROFILE: ${{ secrets.IOS_PROFILE_BASE64 }}
+        run: |
+          set -eu
+          test -n "$PROFILE" && test -n "$CERT" || exit 1
+          cd "$RUNNER_TEMP"
+          echo "$CERT" | base64 -D > app.p12
+          echo "$PROFILE" | base64 -D > app.mobileprovision
+          security cms -D -i app.mobileprovision > meta.plist
+          uuid=$(/usr/libexec/PlistBuddy -c 'Print :UUID' meta.plist)
+          team=$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' meta.plist)
+          dest="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+          mkdir -p "$dest"
+          cp app.mobileprovision "$dest/$uuid.mobileprovision"
+          echo "UUID=$uuid" >> "$GITHUB_ENV"
+          echo "TEAM=$team" >> "$GITHUB_ENV"
+          key="$RUNNER_TEMP/app.keychain-db"
+          password=$(openssl rand -hex 24)
+          security create-keychain -p "$password" "$key"
+          security unlock-keychain -p "$password" "$key"
+          security import app.p12 -P "$PASS" -k "$key" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -k "$password" "$key" >/dev/null
+          security list-keychains -d user -s "$key" login.keychain-db
+      - name: Build IPA untuk iPhone terdaftar
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath output CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="$TEAM" PROVISIONING_PROFILE_SPECIFIER="$UUID" CODE_SIGN_IDENTITY='Apple Distribution' build
+          mkdir Payload && cp -R output/Build/Products/Release-iphoneos/App.app Payload/
+          codesign --verify --deep --strict Payload/App.app
+          test -f Payload/App.app/embedded.mobileprovision
+          zip -qr KasStay-AdHoc.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          {
+            name: iPhone-AdHoc,
+            path: KasStay-AdHoc.ipa,
+            if-no-files-found: error,
+            retention-days: 3,
+          }
